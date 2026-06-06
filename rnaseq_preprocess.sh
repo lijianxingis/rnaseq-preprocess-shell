@@ -1,18 +1,18 @@
 conda install -c bioconda sra-tools=3.2.0 #安装SRA Toolkit
-prefetch SRR....#从NCBI SRA数据库获取RNA-seq文件
+prefetch SRR*#从NCBI SRA数据库获取RNA-seq文件
 fasterq-dump --split-files SRR....#讲SRA转换为FASTQ文件
 gzip SRR....#对得到的FASTQ文件进行压缩
 conda install -c bioconda fastq#安装fastq为质量控制做准备
 fastp \
--i SRR...._1.fastq.gz \          # 双端测序的 R1 文件
--I SRR...._2.fastq.gz \          # R2 文件
--o SRR...._1.clean.fastq.gz \    # 输出过滤后的 R1
--O SRR...._2.clean.fastq.gz \    # 输出过滤后的 R2
+-i SRR*_1.fastq.gz \          # 双端测序的 R1 文件
+-I SRR*_2.fastq.gz \          # R2 文件
+-o SRR*_1.clean.fastq.gz \    # 输出过滤后的 R1
+-O SRR*_2.clean.fastq.gz \    # 输出过滤后的 R2
 --detect_adapter_for_pe \            # 自动检测双端接头序列（fastp默认行为，可省略）
 --trim_poly_g \                      # 去除测序常见的 polyG 尾巴（如 NextSeq 平台）
 --qualified_quality_phred 20 \       # 质量阈值 Q20，低于此值的碱基会被视为不合格
 --length_required 30 \               # 最短保留长度，过滤后短于 30bp 的 reads 会被丢弃
--h SRR...._fastp.html            # 输出 HTML 格式的质量报告
+-h SRR*_fastp.html            # 输出 HTML 格式的质量报告
 # 3.0 创建工作目录
 mkdir -p ~/Supplemental_files/reference
 mkdir -p ~/Supplemental_files/annotation
@@ -63,9 +63,9 @@ hisat2-build Homo_sapiens.GRCh38.dna.primary_assembly.fa genome_index
 #      -S 输出 SAM 文件
 hisat2 -p 4 \
     -x ~/Supplemental_files/reference/genome_index \
-    -1 SRR.._1.clean.fastq.gz \
-    -2 SRR.._2.clean.fastq.gz \
-    -S SRR...sam
+    -1 SRR*_1.clean.fastq.gz \
+    -2 SRR*_2.clean.fastq.gz \
+    -S SRR*.sam
 
 
 # ============================================
@@ -82,7 +82,7 @@ samtools sort -@ 4 -o SRR...sorted.bam SRR...sam
 samtools index SRR...sorted.bam
 
 # （可选）删除中间 SAM 文件节省空间
-rm SRR...sam SRR37043570.sam
+rm SRR...sam SRR*.sam
 
 # ============================================
 # PCR 重复标记（使用 Picard）
@@ -97,18 +97,18 @@ conda install -c bioconda picard
 #     M= 重复统计文件
 #     CREATE_INDEX=true 自动建立索引
 picard MarkDuplicates \
-    I=SRR...sorted.bam \
-    O=SRR...dedup.bam \
-    M=dedup_metrics_SRR...txt \
+    I=SRR*.sorted.bam \
+    O=SRR*.dedup.bam \
+    M=dedup_metrics_SRR*.txt \
     CREATE_INDEX=true
 
 picard MarkDuplicates \
-    I=SRR...sorted.bam \
-    O=SRR...dedup.bam \
-    M=dedup_metrics_SRR...txt \
+    I=SRR*.sorted.bam \
+    O=SRR*.dedup.bam \
+    M=dedup_metrics_SRR*.txt \
     CREATE_INDEX=true
 
-# 此时生成 SRR...dedup.bam + .bai 以及对应的统计文件
+# 此时生成 SRR*.dedup.bam + .bai 以及对应的统计文件
 
 # ============================================
 # RNA-seq 特定处理：SplitNCigarReads (GATK4)
@@ -134,17 +134,17 @@ cd -
 #      这是 RNA 编辑检测前的重要步骤，避免剪接区域错误识别为编辑事件
 gatk SplitNCigarReads \
     -R ~/Supplemental_files/reference/Homo_sapiens.GRCh38.dna.primary_assembly.fa \
-    -I SRR...dedup.bam \
-    -O SRR...final.bam
+    -I SRR*.dedup.bam \
+    -O SRR*.final.bam
 
 gatk SplitNCigarReads \
     -R ~/Supplemental_files/reference/Homo_sapiens.GRCh38.dna.primary_assembly.fa \
-    -I SRR...dedup.bam \
-    -O SRR...final.bam
+    -I SRR*.dedup.bam \
+    -O SRR*.final.bam
 
 # 对最终 BAM 建立索引
-samtools index SRR...final.bam
-samtools index SRR...final.bam
+samtools index SRR*.final.bam
+samtools index SRR8.final.bam
 
 # 最终得到的文件：
 # SRR...final.bam 及 .bai
